@@ -93,8 +93,6 @@ listings_schema = {
         "description",
         "isListed",
         "currency",
-        "checkinDays",
-        "checkoutDays",
         "roomType",
         "address",
     ],
@@ -152,8 +150,6 @@ calendar_schema = {
             "dailyPrice",
             "availability",
             "minNights",
-            "checkinDays",
-            "checkoutDays",
         ],
     },
 }
