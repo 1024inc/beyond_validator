@@ -24,6 +24,7 @@ Open the validator file and configure it by adding your specific variables:
 
 - `BASE_URL`: This is the base URL for all your API endpoints.
 - `API_KEY`: Your unique API key.
+- `CHECK_LOS_PRICES`: Set it to `True` to also check that the calendar endpoint accepts the optional `losPrices` field. The default is `False`.
 
 ### 3. Run the Validator
 

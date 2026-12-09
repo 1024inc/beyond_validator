@@ -17,6 +17,7 @@ import datetime
 
 BASE_URL=""
 API_KEY=""
+CHECK_LOS_PRICES = False
 
 
 def _log_report_for_20x(context: str, schema: dict, payload: dict):
@@ -153,6 +154,43 @@ def _validate_post_prices_endpoint_returns_201(client: DynamicAPIClient):
     )
 
 
+def _validate_post_prices_with_los_prices_endpoint_returns_201(client: DynamicAPIClient):
+    listing_ids_payload = client.get_listing_ids()
+    listing_id = listing_ids_payload[0]
+    context = f"POST /listing/{listing_id}/calendar with losPrices status:201"
+    date = datetime.date.today()
+    dummy_rates = [
+        {
+            "date": (date + relativedelta(days=1)).isoformat(),
+            "dailyPrice": 100,
+            "losPrices": [100 * nights for nights in range(1, 31)],
+        },
+    ]
+    try:
+        calendar_payload = client.post_rates(listing_id, dummy_rates)
+    except DynamicExceptions.StatusCodeException as e:
+        print(f"[ERROR !!] {context}")
+        print(f"    - Expected a 201, got {e.status_code}")
+        return
+    except DynamicExceptions.ChannelException as e:
+        print(f"[ERROR !!] {context}")
+        print(f"    - Expected a 201, got {type(e).__name__}: {e}")
+        return
+    _log_report_for_20x(
+        context=context,
+        schema=calendar_schema,
+        payload=calendar_payload,
+    )
+
+
+def _skip_post_prices_with_los_prices(client: DynamicAPIClient):
+    listing_ids_payload = client.get_listing_ids()
+    listing_id = listing_ids_payload[0]
+    print(
+        f"[SKIPPED] POST /listing/{listing_id}/calendar with losPrices - optional, not requested"
+    )
+
+
 def _validate_post_prices_endpoint_returns_404(client: DynamicAPIClient):
     dummy_rates = []
 
@@ -234,7 +272,12 @@ def _pre_work(disable_logging: bool = True):
         utilities_logger.propagate = True
 
 
-def run(base_url: str, api_key: str, disable_logging: bool = True):
+def run(
+    base_url: str,
+    api_key: str,
+    disable_logging: bool = True,
+    check_los_prices: bool = False,
+):
     _pre_work(disable_logging=disable_logging)
 
     client = DynamicAPIClient(api_key, base_url)
@@ -251,8 +294,12 @@ def run(base_url: str, api_key: str, disable_logging: bool = True):
     _validate_reservation_endpoint_returns_200(client)
     _validate_reservation_endpoint_returns_404(client)
     _validate_post_prices_endpoint_returns_201(client)
+    if check_los_prices:
+        _validate_post_prices_with_los_prices_endpoint_returns_201(client)
+    else:
+        _skip_post_prices_with_los_prices(client)
     _validate_post_prices_endpoint_returns_404(client)
 
 if __name__ == "__main__":
-    run(BASE_URL, API_KEY)
+    run(BASE_URL, API_KEY, check_los_prices=CHECK_LOS_PRICES)
 
